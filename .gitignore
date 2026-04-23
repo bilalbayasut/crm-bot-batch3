@@ -1,0 +1,4 @@
+.env
+tmp/
+sessions/
+n8n_data/
