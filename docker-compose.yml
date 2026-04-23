@@ -1,7 +1,8 @@
 services:
   waha:
     restart: always
-    image: devlikeapro/waha:arm
+    # image: devlikeapro/waha:arm # for arm based processors (e.g. M1/M2 Macs)
+    image: devlikeapro/waha:latest
     ports:
       - "3000:3000"
     volumes:
