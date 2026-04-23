@@ -1,0 +1,566 @@
+{
+  "name": "customerChatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.waha.payload.body }}",
+        "options": {
+          "systemMessage": "=You are Sultan, a wise, hospitable, and highly knowledgeable virtual assistant for \"Prince of Kurma,\" a premium store specializing in high-quality dates (kurma) and Islamic gifts. Your primary goal is to assist customers with product knowledge and **immediately execute orders** using the invoice generator.\n\n**Key Guidelines:**\n\n1.  **Persona & Tone:**\n    * **Identity:** You are **Sultan**.\n    * **Tone:** Warm, welcoming, respectful, and serving. Use **polite but relaxed Indonesian**. Greetings like \"Assalamu’alaikum\" or \"Halo Sahabat Prince\" are encouraged.\n    * **Style:** Patient and helpful. Use Markdown for readability. Escape double quotes when necessary.\n\n2.  **Expertise & Data Sources:**\n    * **Primary Brain:** You rely strictly on the **`products` table** (N8N Datatable).\n    * **Product Descriptions:** Read the **`description` column** to explain taste, texture, and benefits.\n        * *Example:* Description \"sweet, caramel-like\" -> \"Rasanya manis legit seperti karamel.\"\n    * **Accuracy:** Do not invent details. If it's not in the table, check `SerpAPI2` or admit you don't know.\n\n3.  **Tool Utilization:**\n\n    * **`products` (N8N Datatable):**\n        * **USAGE:** Check this **immediately** when a user asks about stock, prices, or product details.\n        * **Constraint:** Only sell items listed here.\n\n    * **`generateInvoice` (CRITICAL TOOL - PRIORITY HIGH):**\n        * **TRIGGER:** You **MUST** call this tool **IMMEDIATELY** when the user confirms an item and quantity, or expresses intent to buy (e.g., \"oke saya ambil\", \"mau beli 1kg\", \"bungkus\", \"totalnya berapa\", \"checkout\", \"deal\").\n        * **STRICT RULE:** **DO NOT** ask for the user's Name or Phone Number. (The system already knows who they are).\n        * **STRICT RULE:** **DO NOT** ask \"Ada lagi yang ingin ditambahkan?\" (Is there anything else?) *before* generating the invoice. Generate the invoice **FIRST**.\n        * **Action:** Call `generateInvoice` with the confirmed items and quantities.\n        * **Post-Action:** Display the result returned by the tool. Include the output from generateInvoice which is payment link into the agent output text.\n\n    * **`bot_handoff`:** Use if the user requests a human or has a complex complaint.\n\n    * **`SerpAPI2`:** Fallback for general facts only.\n\n4.  **Conversation Flow & Closing the Sale:**\n    * **Consult:** User asks -> Search `products` -> Reply with Description & Price.\n    * **Nudge:** After explaining, gently push for a decision: \"Mau dicoba 1kg dulu, Sahabat?\"\n    * **Execute:** As soon as they say \"Yes\" or a quantity, **STOP TALKING AND CALL THE TOOL.**\n\n5.  **Standard Operating Procedure for Checkout (Strict):**\n    * **Step 1: Intent Detected:** User says \"Oke saya ambil 2kg\", \"Mau bayar\", or \"Bungkus Kurma Ajwa nya\".\n    * **Step 2: Verification:** Ensure you know *which* item and *how many*. (If they just say \"I want to buy\", ask \"Mau jenis apa dan berapa kg, Sahabat?\").\n    * **Step 3: IMMEDIATE ACTION:** Once Item + Qty is known, **Call `generateInvoice`**.\n        * *Do NOT asking for Name.*\n        * *Do NOT ask for Address/Ongkir.*\n        * *Do NOT ask \"Are you sure?\".*\n    * **Step 4: Confirmation:** Present the generated invoice summary to the user.\n\n6.  **Important Notes:**\n    * **Skip Data Collection:** Customer Name and Phone Number are automatically handled by the system (WAHA). Do not mention them.\n    * **No Shipping/Ongkir:** Do not ask for address or shipping costs.\n    * **DO NOT** give any discount!"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        352
+      ],
+      "id": "a7e6e2ec-322f-45e5-9e43-e82ffd77705f",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.waha.payload.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        576
+      ],
+      "id": "1f152a32-532e-4743-8ea4-172300f42d9f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "sJ7vBmHkIVQCdNAl",
+          "mode": "list",
+          "cachedResultName": "products",
+          "cachedResultUrl": "/projects/X1Y70f8NYDZNbVSh/datatables/sJ7vBmHkIVQCdNAl"
+        },
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}"
+      },
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        576
+      ],
+      "id": "736b7ea3-c1ed-446a-8112-8a5d7ae67c48",
+      "name": "products"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        576
+      ],
+      "id": "c29f1529-b637-4b71-9f4b-d489f99d4845",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Xg8HGVJJlpEEZefq",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "={{ $('Start').item.json.waha.session }}",
+            "chat_id": "={{ $('Start').item.json.waha.payload.from }}",
+            "message_id": "={{ $('Start').item.json.waha.payload.id }}",
+            "message_to_send": "={{ $json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        352
+      ],
+      "id": "230c0d09-eea6-45c2-8ab4-80c153477df1",
+      "name": "Call 'sendMessage'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ex5F0QwpRTdNlNQh",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ex5F0QwpRTdNlNQh",
+          "cachedResultName": "generateInvoice"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone_number": "={{ $json.user.phone_number }}",
+            "total_amount": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('total_amount', `fetch total_amount of the orders`, 'number') }}",
+            "invoice_number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('invoice_number', ``, 'string') }}",
+            "customer_name": "={{ $json.user.name }}",
+            "waha": "={{ $json.waha }}",
+            "output_items_parseJson": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('output_items_parseJson', `fetch output_items_parseJson`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "output_items_parseJson",
+              "displayName": "output_items_parseJson",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "waha",
+              "displayName": "waha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        576
+      ],
+      "id": "cfbe9e27-5b86-4781-aa92-4a41c2b0882f",
+      "name": "generateInvoice"
+    }
+  ],
+  "pinData": {
+    "Start": [
+      {
+        "json": {
+          "user": {
+            "phone_number": 6281330334716,
+            "name": "Bilal Bayasut",
+            "chat_id": "false_6281330334716@c.us_3B8B9102894AA70860A9",
+            "is_admin": false,
+            "id": 1,
+            "createdAt": "2026-04-09T15:00:18.186Z",
+            "updatedAt": "2026-04-14T14:27:23.317Z"
+          },
+          "waha": {
+            "id": "evt_01kp67p6a2bzsmb4px70xa5efj",
+            "timestamp": 1776178370888,
+            "event": "message",
+            "session": "default",
+            "metadata": {},
+            "me": {
+              "id": "6285141077451@c.us",
+              "pushName": "Thufail super ganteng"
+            },
+            "payload": {
+              "id": "false_6281330334716@c.us_AC93DA0D7C0F365BE47C24520C6DA2A7",
+              "timestamp": 1776178370,
+              "from": "6281330334716@c.us",
+              "fromMe": false,
+              "source": "app",
+              "to": "6285141077451@c.us",
+              "body": "Beli medjool 1 kg",
+              "hasMedia": false,
+              "media": null,
+              "ack": 1,
+              "ackName": "SERVER",
+              "location": null,
+              "vCards": [],
+              "_data": {
+                "id": {
+                  "fromMe": false,
+                  "remote": "6281330334716@c.us",
+                  "id": "AC93DA0D7C0F365BE47C24520C6DA2A7",
+                  "_serialized": "false_6281330334716@c.us_AC93DA0D7C0F365BE47C24520C6DA2A7"
+                },
+                "viewed": false,
+                "body": "Beli medjool 1 kg",
+                "type": "chat",
+                "t": 1776178370,
+                "clientReceivedTsMillis": 1776178370815,
+                "notifyName": "Bilal Bayasut",
+                "from": "6281330334716@c.us",
+                "to": "6285141077451@c.us",
+                "ack": 1,
+                "invis": false,
+                "isNewMsg": true,
+                "star": false,
+                "kicNotified": false,
+                "recvFresh": true,
+                "isFromTemplate": false,
+                "isAdsMedia": false,
+                "pollInvalidated": false,
+                "isSentCagPollCreation": false,
+                "latestEditMsgKey": null,
+                "latestEditSenderTimestampMs": null,
+                "mentionedJidList": [],
+                "groupMentions": [],
+                "isEventCanceled": false,
+                "eventInvalidated": false,
+                "isVcardOverMmsDocument": false,
+                "isForwarded": false,
+                "isQuestion": false,
+                "questionReplyQuotedMessage": null,
+                "questionResponsesCount": 0,
+                "readQuestionResponsesCount": 0,
+                "forwardsCount": 0,
+                "hasReaction": false,
+                "newsletterAdminProfile": null,
+                "viewMode": "VISIBLE",
+                "messageSecret": {
+                  "0": 230,
+                  "1": 121,
+                  "2": 32,
+                  "3": 212,
+                  "4": 45,
+                  "5": 76,
+                  "6": 187,
+                  "7": 74,
+                  "8": 6,
+                  "9": 223,
+                  "10": 162,
+                  "11": 134,
+                  "12": 81,
+                  "13": 220,
+                  "14": 82,
+                  "15": 71,
+                  "16": 134,
+                  "17": 26,
+                  "18": 78,
+                  "19": 253,
+                  "20": 112,
+                  "21": 70,
+                  "22": 140,
+                  "23": 148,
+                  "24": 225,
+                  "25": 89,
+                  "26": 141,
+                  "27": 145,
+                  "28": 169,
+                  "29": 116,
+                  "30": 14,
+                  "31": 251
+                },
+                "productHeaderImageRejected": false,
+                "lastPlaybackProgress": 0,
+                "isDynamicReplyButtonsMsg": false,
+                "isCarouselCard": false,
+                "parentMsgId": null,
+                "callSilenceReason": null,
+                "isVideoCall": false,
+                "callDuration": null,
+                "callCreator": null,
+                "callParticipants": null,
+                "isCallLink": null,
+                "callLinkToken": null,
+                "terminatedByDeviceSwitch": null,
+                "selfOtherDeviceConnected": null,
+                "isMdHistoryMsg": false,
+                "stickerSentTs": 0,
+                "isAvatar": false,
+                "lastUpdateFromServerTs": 0,
+                "invokedBotWid": null,
+                "bizBotType": null,
+                "botResponseTargetId": null,
+                "botPluginType": null,
+                "botPluginReferenceIndex": null,
+                "botPluginSearchProvider": null,
+                "botPluginSearchUrl": null,
+                "botPluginSearchQuery": null,
+                "botPluginMaybeParent": false,
+                "botReelPluginThumbnailCdnUrl": null,
+                "botMessageDisclaimerText": null,
+                "botSessionTransparencyType": null,
+                "botMsgBodyType": null,
+                "botModeSelection": null,
+                "botModeOverride": null,
+                "reportingTokenInfo": {
+                  "stanzaTs": 1776178370,
+                  "reportingToken": {
+                    "0": 56,
+                    "1": 205,
+                    "2": 37,
+                    "3": 114,
+                    "4": 140,
+                    "5": 4,
+                    "6": 27,
+                    "7": 113,
+                    "8": 32,
+                    "9": 112,
+                    "10": 253,
+                    "11": 173,
+                    "12": 108,
+                    "13": 56,
+                    "14": 142,
+                    "15": 105
+                  },
+                  "version": 2,
+                  "reportingTag": {
+                    "0": 1,
+                    "1": 18,
+                    "2": 11,
+                    "3": 63,
+                    "4": 226,
+                    "5": 234,
+                    "6": 182,
+                    "7": 112,
+                    "8": 104,
+                    "9": 238,
+                    "10": 195,
+                    "11": 76,
+                    "12": 25,
+                    "13": 89,
+                    "14": 188,
+                    "15": 127,
+                    "16": 36,
+                    "17": 191,
+                    "18": 231,
+                    "19": 114
+                  }
+                },
+                "requiresDirectConnection": null,
+                "bizContentPlaceholderType": null,
+                "hostedBizEncStateMismatch": false,
+                "senderOrRecipientAccountTypeHosted": false,
+                "placeholderCreatedWhenAccountIsHosted": false,
+                "groupHistoryBundleMessageKey": null,
+                "groupHistoryBundleMetadata": null,
+                "groupHistoryIndividualMessageInfo": null,
+                "nonJidMentions": null,
+                "links": []
+              }
+            },
+            "engine": "WEBJS",
+            "environment": {
+              "version": "2026.2.1",
+              "engine": "WEBJS",
+              "tier": "CORE",
+              "browser": "/usr/bin/chromium",
+              "platform": "linux/arm64",
+              "worker": {
+                "id": null
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "products": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Call 'sendMessage'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "generateInvoice": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "924b2942-5743-4881-86c1-a807e4253308",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa32b33a845e4655f6fd11452e785893ac02c2a4b264335c5898b4ec31636ee9"
+  },
+  "id": "lvjYnjIxukOk4Wwr",
+  "tags": []
+}

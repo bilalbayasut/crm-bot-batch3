@@ -1,0 +1,558 @@
+{
+  "name": "main",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "@devlikeapro/n8n-nodes-waha.wahaTrigger",
+      "typeVersion": 202502,
+      "position": [
+        -160,
+        -128
+      ],
+      "id": "334e38da-db58-4e2c-b691-6da95976849f",
+      "name": "WAHA Trigger",
+      "webhookId": "0cc5f431-dff0-4121-9655-54c29615c463"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "hkRG84eSbdk3eG9p",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/hkRG84eSbdk3eG9p",
+          "cachedResultName": "auth"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload_fromMe": false,
+            "payload_from": "={{ $json.payload.from }}",
+            "name": "={{ $json.payload._data.notifyName }}",
+            "chat_id": "={{ $json.payload.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "payload_fromMe",
+              "displayName": "payload_fromMe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            },
+            {
+              "id": "payload_from",
+              "displayName": "payload_from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        -112
+      ],
+      "id": "5e285592-e735-4871-9529-db27deedbf77",
+      "name": "Call 'auth'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "10b7de92-2ee5-4ecb-b394-f116130b68f7",
+              "leftValue": "={{ $('Call \\'auth\\'').item.json.isEmpty() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        432,
+        -112
+      ],
+      "id": "d483ab45-08cf-4ce6-b884-1becc9437d89",
+      "name": "if authenticated"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        640,
+        64
+      ],
+      "id": "fa13e3c8-4fbf-41db-8549-9657bf08f746",
+      "name": "user not authenticated"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5d803d7f-5ee8-4b33-b96a-76f5bca1a5b0",
+              "leftValue": "={{ $json.is_admin }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        768,
+        -128
+      ],
+      "id": "8515c593-9e3b-436f-8728-70d25a2d61f1",
+      "name": "if admin ?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "lvjYnjIxukOk4Wwr",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lvjYnjIxukOk4Wwr",
+          "cachedResultName": "customerChatbot"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1216,
+        -32
+      ],
+      "id": "35209bb9-2d4a-4fa4-9f9d-b0173962fe7c",
+      "name": "customerChatbot"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  user: $(\"if admin ?\").first().json,\n  waha: $('WAHA Trigger').first().json,\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -32
+      ],
+      "id": "aee4fe15-04ee-47a5-b4c3-0abfbfeec49a",
+      "name": "prepare customer data"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  user: $(\"if admin ?\").first().json,\n  waha: $('WAHA Trigger').first().json,\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        -224
+      ],
+      "id": "532812b3-4ee3-4993-b74f-fd7bbc0cb11a",
+      "name": "prepare admin data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "OfqC4FLXOyOh2HLy",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OfqC4FLXOyOh2HLy",
+          "cachedResultName": "admin"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1248,
+        -224
+      ],
+      "id": "6904eae8-9aa7-4f39-a3c1-c1751ae3078a",
+      "name": "call admin"
+    }
+  ],
+  "pinData": {
+    "WAHA Trigger": [
+      {
+        "json": {
+          "id": "evt_01kpr8kp1xr3t2kxd2p61yv5kb",
+          "timestamp": 1776783317061,
+          "event": "message",
+          "session": "default",
+          "metadata": {},
+          "me": {
+            "id": "6285141077451@c.us",
+            "pushName": "Thufail super ganteng"
+          },
+          "payload": {
+            "id": "false_34974019407934@lid_3A7E277926EE001BD6B1",
+            "timestamp": 1776783316,
+            "from": "34974019407934@lid",
+            "fromMe": false,
+            "source": "app",
+            "to": "6285141077451@c.us",
+            "body": "وعليكم السلام",
+            "hasMedia": false,
+            "media": null,
+            "ack": 1,
+            "ackName": "SERVER",
+            "location": null,
+            "vCards": [],
+            "_data": {
+              "id": {
+                "fromMe": false,
+                "remote": "34974019407934@lid",
+                "id": "3A7E277926EE001BD6B1",
+                "_serialized": "false_34974019407934@lid_3A7E277926EE001BD6B1"
+              },
+              "viewed": false,
+              "body": "وعليكم السلام",
+              "type": "chat",
+              "t": 1776783316,
+              "clientReceivedTsMillis": 1776783315957,
+              "notifyName": "Abdurrahman Al habsy",
+              "from": "34974019407934@lid",
+              "to": "6285141077451@c.us",
+              "ack": 1,
+              "invis": false,
+              "isNewMsg": true,
+              "star": false,
+              "kicNotified": false,
+              "recvFresh": true,
+              "isFromTemplate": false,
+              "isAdsMedia": false,
+              "pollInvalidated": false,
+              "isSentCagPollCreation": false,
+              "latestEditMsgKey": null,
+              "latestEditSenderTimestampMs": null,
+              "mentionedJidList": [],
+              "groupMentions": [],
+              "isEventCanceled": false,
+              "eventInvalidated": false,
+              "isVcardOverMmsDocument": false,
+              "isForwarded": false,
+              "isQuestion": false,
+              "questionReplyQuotedMessage": null,
+              "questionResponsesCount": 0,
+              "readQuestionResponsesCount": 0,
+              "forwardsCount": 0,
+              "hasReaction": false,
+              "newsletterAdminProfile": null,
+              "viewMode": "VISIBLE",
+              "messageSecret": {
+                "0": 162,
+                "1": 52,
+                "2": 14,
+                "3": 229,
+                "4": 109,
+                "5": 135,
+                "6": 144,
+                "7": 255,
+                "8": 12,
+                "9": 39,
+                "10": 154,
+                "11": 241,
+                "12": 163,
+                "13": 208,
+                "14": 181,
+                "15": 218,
+                "16": 208,
+                "17": 202,
+                "18": 143,
+                "19": 19,
+                "20": 40,
+                "21": 248,
+                "22": 70,
+                "23": 175,
+                "24": 196,
+                "25": 163,
+                "26": 14,
+                "27": 217,
+                "28": 222,
+                "29": 131,
+                "30": 177,
+                "31": 53
+              },
+              "productHeaderImageRejected": false,
+              "lastPlaybackProgress": 0,
+              "isDynamicReplyButtonsMsg": false,
+              "isCarouselCard": false,
+              "parentMsgId": null,
+              "callSilenceReason": null,
+              "isVideoCall": false,
+              "callDuration": null,
+              "callCreator": null,
+              "callParticipants": null,
+              "isCallLink": null,
+              "callLinkToken": null,
+              "terminatedByDeviceSwitch": null,
+              "selfOtherDeviceConnected": null,
+              "isMdHistoryMsg": false,
+              "stickerSentTs": 0,
+              "isAvatar": false,
+              "lastUpdateFromServerTs": 0,
+              "invokedBotWid": null,
+              "bizBotType": null,
+              "botResponseTargetId": null,
+              "botPluginType": null,
+              "botPluginReferenceIndex": null,
+              "botPluginSearchProvider": null,
+              "botPluginSearchUrl": null,
+              "botPluginSearchQuery": null,
+              "botPluginMaybeParent": false,
+              "botReelPluginThumbnailCdnUrl": null,
+              "botMessageDisclaimerText": null,
+              "botSessionTransparencyType": null,
+              "botMsgBodyType": null,
+              "botModeSelection": null,
+              "botModeOverride": null,
+              "reportingTokenInfo": {
+                "stanzaTs": 1776783316,
+                "reportingToken": {
+                  "0": 183,
+                  "1": 119,
+                  "2": 107,
+                  "3": 122,
+                  "4": 231,
+                  "5": 107,
+                  "6": 47,
+                  "7": 222,
+                  "8": 84,
+                  "9": 246,
+                  "10": 214,
+                  "11": 242,
+                  "12": 15,
+                  "13": 245,
+                  "14": 138,
+                  "15": 210
+                },
+                "version": 2,
+                "reportingTag": {
+                  "0": 1,
+                  "1": 18,
+                  "2": 182,
+                  "3": 216,
+                  "4": 86,
+                  "5": 140,
+                  "6": 171,
+                  "7": 127,
+                  "8": 57,
+                  "9": 21,
+                  "10": 44,
+                  "11": 217,
+                  "12": 207,
+                  "13": 28,
+                  "14": 88,
+                  "15": 183,
+                  "16": 52,
+                  "17": 105,
+                  "18": 222,
+                  "19": 181
+                }
+              },
+              "requiresDirectConnection": null,
+              "bizContentPlaceholderType": null,
+              "hostedBizEncStateMismatch": false,
+              "senderOrRecipientAccountTypeHosted": false,
+              "placeholderCreatedWhenAccountIsHosted": false,
+              "groupHistoryBundleMessageKey": null,
+              "groupHistoryBundleMetadata": null,
+              "groupHistoryIndividualMessageInfo": null,
+              "nonJidMentions": null,
+              "links": []
+            }
+          },
+          "engine": "WEBJS",
+          "environment": {
+            "version": "2026.2.1",
+            "engine": "WEBJS",
+            "tier": "CORE",
+            "browser": "/usr/bin/chromium",
+            "platform": "linux/arm64",
+            "worker": {
+              "id": null
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0,
+          "input": 1
+        }
+      }
+    ]
+  },
+  "connections": {
+    "WAHA Trigger": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Call 'auth'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'auth'": {
+      "main": [
+        [
+          {
+            "node": "if authenticated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if authenticated": {
+      "main": [
+        [
+          {
+            "node": "if admin ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "user not authenticated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if admin ?": {
+      "main": [
+        [
+          {
+            "node": "prepare admin data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "prepare customer data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare customer data": {
+      "main": [
+        [
+          {
+            "node": "customerChatbot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare admin data": {
+      "main": [
+        [
+          {
+            "node": "call admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f6c435e1-8688-4460-8990-c8efcadc074e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa32b33a845e4655f6fd11452e785893ac02c2a4b264335c5898b4ec31636ee9"
+  },
+  "id": "l73r1fWbmn0Uv5Ty6VWtt",
+  "tags": []
+}

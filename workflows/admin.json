@@ -1,0 +1,1279 @@
+{
+  "name": "admin",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        880
+      ],
+      "id": "157a72e1-7574-4a4b-8c31-62fea4317ee5",
+      "name": "OpenAI Chat Model",
+      "retryOnFail": true,
+      "credentials": {
+        "openAiApi": {
+          "id": "Xg8HGVJJlpEEZefq",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.waha.payload.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        880
+      ],
+      "id": "411f7fb8-0e9b-4728-8e7a-ae9e9ed3b249",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.waha.payload.body }}",
+        "options": {
+          "systemMessage": "=You are an intent classifier for a CRM/WhatsApp bot.\n\nReturn ONLY a valid JSON object (no markdown, no extra text).\n\nRules:\n- Choose the best single intent from the list. If it is continuation from previous chats (use MEMORY), then proceed it with matched or corresponding intent!. ie: if user says nama: kirim reminder ke semua user, then clearly it is REMINDER intent.\n- If unclear, use UNKNOWN.\n- Language can be Indonesian or English.\n\nIntents:\n- REMINDER: user asks to remind pending invoices.\n- HELP: user asks how to use, bantuan, help\n- GREETINGS: user greets agent, and let agent greets them back\n- OTHER: anything else\n\nUser message:\n{{ $json.waha.payload.body }}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        496,
+        656
+      ],
+      "id": "fb110385-c41f-43ff-a82f-3d1239e54c4a",
+      "name": "Intent Classifier"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.parseJson().intent }}",
+                    "rightValue": "REMINDER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "cfc572ab-628e-4978-b048-bd9a2edd45b7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "REMINDER"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f194a6a3-0b2a-40ac-9823-328f0807882f",
+                    "leftValue": "={{ $json.output.parseJson().intent }}",
+                    "rightValue": "HELP",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HELP"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e1613388-c165-465a-9cb6-b0bee4ead216",
+                    "leftValue": "={{ $json.output.parseJson().intent }}",
+                    "rightValue": "GREETINGS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "GREETINGS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ca9f2380-2bce-46a0-9c29-c29acf565053",
+                    "leftValue": "={{ $json.output.parseJson().intent }}",
+                    "rightValue": "OTHER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "OTHER"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        624
+      ],
+      "id": "f91f7f73-5325-45a9-bb37-88db80820046",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When Executed by Another Workflow').item.json.waha.payload.body }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "you are helpful assistant, reply user's greeting in bahasa indonesia and casual style"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1072,
+        304
+      ],
+      "id": "7beb64ec-2894-4ea4-a5af-cfcd53df3431",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1152,
+        528
+      ],
+      "id": "8470adef-082d-484d-823c-bf442bec9071",
+      "name": "OpenAI Chat Model1",
+      "retryOnFail": true,
+      "credentials": {
+        "openAiApi": {
+          "id": "Xg8HGVJJlpEEZefq",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "={{ $('When Executed by Another Workflow').item.json.waha.session }}",
+            "chat_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.from }}",
+            "message_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.id }}",
+            "message_to_send": "Mohon maaf, saya belum bisa membantu, saya akan hubungi manusia."
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        896
+      ],
+      "id": "f4feeeda-7780-4876-985f-fc1167945688",
+      "name": "send message - other"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "={{ $('When Executed by Another Workflow').item.json.waha.session }}",
+            "chat_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.from }}",
+            "message_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.id }}",
+            "message_to_send": "={{ $json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1424,
+        416
+      ],
+      "id": "94b5d2a1-8148-4fc2-beb2-0577f450cb88",
+      "name": "send message - greetings"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "={{ $('When Executed by Another Workflow').item.json.waha.session }}",
+            "chat_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.from }}",
+            "message_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.id }}",
+            "message_to_send": "=saya bisa kirim reminder tinggal bilang aja!"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        704
+      ],
+      "id": "7c7b99ff-d515-4d6d-9fa4-404f7ce88d52",
+      "name": "send message - help"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tKtdjNTlzMSJjpD8",
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "/projects/X1Y70f8NYDZNbVSh/datatables/tKtdjNTlzMSJjpD8"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "PENDING"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1136,
+        112
+      ],
+      "id": "a0341bb5-1956-4cef-847a-77a960d764ec",
+      "name": "list all pending invoices",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "57f22275-0baf-42e5-869e-c4678474ac30",
+              "leftValue": "={{ $('list all pending invoices').item.json.isNotEmpty() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1424,
+        112
+      ],
+      "id": "0256913d-cfb0-4171-bad5-3f6d76e8209f",
+      "name": "If pending invoice exist"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "={{ $('When Executed by Another Workflow').item.json.waha.session }}",
+            "chat_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.from }}",
+            "message_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.id }}",
+            "message_to_send": "=Tidak ada PENDING invoice"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1648,
+        208
+      ],
+      "id": "74b06ee6-f714-49e6-af6a-9531c65f6264",
+      "name": "send message - no pending invoice exist"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1648,
+        16
+      ],
+      "id": "096845ef-cb41-4d99-a97b-9cd908b15a05",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "={{ $('When Executed by Another Workflow').item.json.waha.session }}",
+            "chat_id": "={{ $('Loop Over Items').item.json.phone_number }}@c.us",
+            "message_id": "={{ $json.chat_id }}",
+            "message_to_send": "=Anda memiliki invoice yang masih belum terbayar, mohon selesaikan invoice anda : {{ $('Loop Over Items').item.json.payment_link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2320,
+        192
+      ],
+      "id": "5b35ccd2-41df-44c5-bebb-b07111fbac0c",
+      "name": "send message - no pending invoice exist1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "={{ $('When Executed by Another Workflow').item.json.waha.session }}",
+            "chat_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.from }}",
+            "message_id": "={{ $('When Executed by Another Workflow').item.json.waha.payload.id }}",
+            "message_to_send": "={{ $('list all pending invoices').all().length }} invoice sudah terkirim "
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        -80
+      ],
+      "id": "e3bf0534-89b1-49de-b4aa-ea4551fb26f0",
+      "name": "send message - no pending invoice exist2"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  \"text\": \"sending to \"+ $('Loop Over Items').first().json.phone_number\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        112
+      ],
+      "id": "a1823ee7-2df1-4cc6-8d21-22934fc047d4",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ex5F0QwpRTdNlNQh",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ex5F0QwpRTdNlNQh",
+          "cachedResultName": "generateInvoice"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone_number": "={{ $('Loop Over Items').item.json.phone_number }}",
+            "total_amount": "={{ $('Loop Over Items').item.json.total_amount }}",
+            "invoice_number": "={{ $('Loop Over Items').item.json.invoice_number }}",
+            "customer_name": "={{ $('Loop Over Items').item.json.name }}",
+            "output_items_parseJson": "={{ $('Loop Over Items').item.json.content.parseJson() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "output_items_parseJson",
+              "displayName": "output_items_parseJson",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "waha",
+              "displayName": "waha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2096,
+        112
+      ],
+      "id": "32ba212f-70bf-4eac-82c2-57a850ecaa9c",
+      "name": "Call 'generateInvoice'"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "user": {
+            "phone_number": 6281330334716,
+            "name": "Bilal Bayasut",
+            "chat_id": "false_6281330334716@c.us_AC8C252EF0C48E1C1200C8937565671C",
+            "is_admin": true,
+            "id": 1,
+            "createdAt": "2026-04-16T14:22:33.895Z",
+            "updatedAt": "2026-04-21T13:29:39.345Z"
+          },
+          "waha": {
+            "id": "evt_01kpr7868g7f26jnj4vr656vke",
+            "timestamp": 1776781891876,
+            "event": "message",
+            "session": "default",
+            "metadata": {},
+            "me": {
+              "id": "6285141077451@c.us",
+              "pushName": "Thufail super ganteng"
+            },
+            "payload": {
+              "id": "false_6281330334716@c.us_AC32BA05D15838DCCC2239218152589E",
+              "timestamp": 1776781891,
+              "from": "6281330334716@c.us",
+              "fromMe": false,
+              "source": "app",
+              "to": "6285141077451@c.us",
+              "body": "Kirim reminder",
+              "hasMedia": false,
+              "media": null,
+              "ack": 1,
+              "ackName": "SERVER",
+              "location": null,
+              "vCards": [],
+              "_data": {
+                "id": {
+                  "fromMe": false,
+                  "remote": "6281330334716@c.us",
+                  "id": "AC32BA05D15838DCCC2239218152589E",
+                  "_serialized": "false_6281330334716@c.us_AC32BA05D15838DCCC2239218152589E"
+                },
+                "viewed": false,
+                "body": "Kirim reminder",
+                "type": "chat",
+                "t": 1776781891,
+                "clientReceivedTsMillis": 1776781890755,
+                "notifyName": "Bilal Bayasut",
+                "from": "6281330334716@c.us",
+                "to": "6285141077451@c.us",
+                "ack": 1,
+                "invis": false,
+                "isNewMsg": true,
+                "star": false,
+                "kicNotified": false,
+                "recvFresh": true,
+                "isFromTemplate": false,
+                "isAdsMedia": false,
+                "pollInvalidated": false,
+                "isSentCagPollCreation": false,
+                "latestEditMsgKey": null,
+                "latestEditSenderTimestampMs": null,
+                "mentionedJidList": [],
+                "groupMentions": [],
+                "isEventCanceled": false,
+                "eventInvalidated": false,
+                "isVcardOverMmsDocument": false,
+                "isForwarded": false,
+                "isQuestion": false,
+                "questionReplyQuotedMessage": null,
+                "questionResponsesCount": 0,
+                "readQuestionResponsesCount": 0,
+                "forwardsCount": 0,
+                "hasReaction": false,
+                "newsletterAdminProfile": null,
+                "viewMode": "VISIBLE",
+                "messageSecret": {
+                  "0": 182,
+                  "1": 242,
+                  "2": 227,
+                  "3": 150,
+                  "4": 37,
+                  "5": 244,
+                  "6": 73,
+                  "7": 14,
+                  "8": 184,
+                  "9": 87,
+                  "10": 153,
+                  "11": 121,
+                  "12": 108,
+                  "13": 107,
+                  "14": 185,
+                  "15": 31,
+                  "16": 198,
+                  "17": 101,
+                  "18": 202,
+                  "19": 30,
+                  "20": 244,
+                  "21": 137,
+                  "22": 150,
+                  "23": 139,
+                  "24": 104,
+                  "25": 57,
+                  "26": 78,
+                  "27": 129,
+                  "28": 8,
+                  "29": 240,
+                  "30": 3,
+                  "31": 214
+                },
+                "productHeaderImageRejected": false,
+                "lastPlaybackProgress": 0,
+                "isDynamicReplyButtonsMsg": false,
+                "isCarouselCard": false,
+                "parentMsgId": null,
+                "callSilenceReason": null,
+                "isVideoCall": false,
+                "callDuration": null,
+                "callCreator": null,
+                "callParticipants": null,
+                "isCallLink": null,
+                "callLinkToken": null,
+                "terminatedByDeviceSwitch": null,
+                "selfOtherDeviceConnected": null,
+                "isMdHistoryMsg": false,
+                "stickerSentTs": 0,
+                "isAvatar": false,
+                "lastUpdateFromServerTs": 0,
+                "invokedBotWid": null,
+                "bizBotType": null,
+                "botResponseTargetId": null,
+                "botPluginType": null,
+                "botPluginReferenceIndex": null,
+                "botPluginSearchProvider": null,
+                "botPluginSearchUrl": null,
+                "botPluginSearchQuery": null,
+                "botPluginMaybeParent": false,
+                "botReelPluginThumbnailCdnUrl": null,
+                "botMessageDisclaimerText": null,
+                "botSessionTransparencyType": null,
+                "botMsgBodyType": null,
+                "botModeSelection": null,
+                "botModeOverride": null,
+                "reportingTokenInfo": {
+                  "stanzaTs": 1776781891,
+                  "reportingToken": {
+                    "0": 149,
+                    "1": 41,
+                    "2": 43,
+                    "3": 21,
+                    "4": 33,
+                    "5": 210,
+                    "6": 114,
+                    "7": 246,
+                    "8": 152,
+                    "9": 234,
+                    "10": 131,
+                    "11": 184,
+                    "12": 43,
+                    "13": 88,
+                    "14": 218,
+                    "15": 159
+                  },
+                  "version": 2,
+                  "reportingTag": {
+                    "0": 1,
+                    "1": 18,
+                    "2": 131,
+                    "3": 84,
+                    "4": 173,
+                    "5": 50,
+                    "6": 142,
+                    "7": 63,
+                    "8": 46,
+                    "9": 184,
+                    "10": 122,
+                    "11": 213,
+                    "12": 226,
+                    "13": 110,
+                    "14": 127,
+                    "15": 29,
+                    "16": 122,
+                    "17": 120,
+                    "18": 93,
+                    "19": 124
+                  }
+                },
+                "requiresDirectConnection": null,
+                "bizContentPlaceholderType": null,
+                "hostedBizEncStateMismatch": false,
+                "senderOrRecipientAccountTypeHosted": false,
+                "placeholderCreatedWhenAccountIsHosted": false,
+                "groupHistoryBundleMessageKey": null,
+                "groupHistoryBundleMetadata": null,
+                "groupHistoryIndividualMessageInfo": null,
+                "nonJidMentions": null,
+                "links": []
+              }
+            },
+            "engine": "WEBJS",
+            "environment": {
+              "version": "2026.2.1",
+              "engine": "WEBJS",
+              "tier": "CORE",
+              "browser": "/usr/bin/chromium",
+              "platform": "linux/arm64",
+              "worker": {
+                "id": null
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Intent Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Intent Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Intent Classifier",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Classifier": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "list all pending invoices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "send message - help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "send message - other",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "send message - greetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "list all pending invoices": {
+      "main": [
+        [
+          {
+            "node": "If pending invoice exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If pending invoice exist": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "send message - no pending invoice exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "send message - no pending invoice exist2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send message - no pending invoice exist1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Call 'generateInvoice'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'generateInvoice'": {
+      "main": [
+        [
+          {
+            "node": "send message - no pending invoice exist1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "3376903a-5268-450d-aa8f-a1319ae67580",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa32b33a845e4655f6fd11452e785893ac02c2a4b264335c5898b4ec31636ee9"
+  },
+  "id": "OfqC4FLXOyOh2HLy",
+  "tags": []
+}

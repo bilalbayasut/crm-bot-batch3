@@ -1,0 +1,509 @@
+{
+  "name": "generateInvoice",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoice_number"
+            },
+            {
+              "name": "customer_name"
+            },
+            {
+              "name": "phone_number",
+              "type": "number"
+            },
+            {
+              "name": "total_amount",
+              "type": "number"
+            },
+            {
+              "name": "output_items_parseJson",
+              "type": "any"
+            },
+            {
+              "name": "waha",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Parse items safely\nlet rawItems = [];\ntry {\n  rawItems = JSON.parse(data.output_items_parseJson || \"[]\");\n} catch (e) {\n  rawItems = [];\n}\n\n// Normalize items to consistent keys: name/price/quantity\nconst items = rawItems\n  .map((it) => {\n    const name = (it.product ?? it.product_name ?? it.name ?? it.item_name ?? \"\")\n      .toString()\n      .trim();\n\n    const quantity = Number(it.quantity ?? 0);\n    const price = Number(it.price ?? 0);\n\n    return { name, quantity, price };\n  })\n  // Drop bad rows (empty name or zero quantity)\n  .filter((it) => it.name && it.quantity > 0);\n\nlet subtotal = 0;\n\nconst rowsHtml = items\n  .map((it, i) => {\n    const line = it.price * it.quantity;\n    subtotal += line;\n\n    return `\n      <tr>\n        <td>${i + 1}</td>\n        <td>${it.name}</td>\n        <td style=\"text-align:right;\">Rp ${it.price.toLocaleString(\"id-ID\")}</td>\n        <td style=\"text-align:right;\">${it.quantity}</td>\n        <td style=\"text-align:right;\">Rp ${line.toLocaleString(\"id-ID\")}</td>\n      </tr>\n    `;\n  })\n  .join(\"\");\n\n// Ensure total is numeric (fallback to subtotal if missing)\nconst totalAmount = Number(data.total_amount ?? 0) || subtotal;\n\n// ✅ One-line items string with subtotal & total\nconst items_string =\n  items\n    .map((it) => `${it.name} x${it.quantity} @ Rp ${it.price.toLocaleString(\"id-ID\")}`)\n    .join(\", \") +\n  ` | Subtotal: Rp ${subtotal.toLocaleString(\"id-ID\")}` +\n  ` | Total: Rp ${totalAmount.toLocaleString(\"id-ID\")}`;\n\n// Expired at +1 day (ISO)\nconst expiredAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();\n\n// OPTIONAL but useful for Mayar \"Items\" field if it needs structured items\nconst mayar_items = items.map((it) => ({\n  name: it.name,\n  quantity: it.quantity,\n  price: it.price,\n}));\n\nreturn [\n  {\n    json: {\n      invoice_number: data.invoice_number || `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, \"\")}`,\n      customer_name: (data.customer_name ?? \"\").toString(),\n      phone_number: (data.phone_number ?? \"\").toString(),\n      rowsHtml,\n      subtotal,\n      total_amount: totalAmount,\n      invoice_date: new Date().toLocaleDateString(\"id-ID\"),\n      items_string,\n      expired_at: expiredAt,\n      mayar_items, // <-- map this into Mayar node \"Items\" if required\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        -80
+      ],
+      "id": "74ca06dc-9bc9-4485-8654-815714be3bd7",
+      "name": "prepare data"
+    },
+    {
+      "parameters": {
+        "options": {},
+        "name": "={{ $json.customer_name }}",
+        "email": "john@doe.com",
+        "mobile": "={{ $json.phone_number }}",
+        "redirectUrl": "https://web.mayar.club",
+        "description": "={{ $json.invoice_number }}",
+        "expiredAt": "={{ $json.expired_at }}",
+        "items": {
+          "item": [
+            {
+              "rate": "={{ $json.total_amount }}",
+              "description": "={{ $json.items_string }}"
+            }
+          ]
+        }
+      },
+      "type": "@mayarid/n8n-nodes-mayar.mayar",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        16
+      ],
+      "id": "3880d2f1-4d88-4e3d-b799-210286ece1af",
+      "name": "Create Invoice",
+      "credentials": {
+        "mayarApi": {
+          "id": "1HVpYzo0gg4DA1d6",
+          "name": "Mayar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "tKtdjNTlzMSJjpD8",
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "/projects/X1Y70f8NYDZNbVSh/datatables/tKtdjNTlzMSJjpD8"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payment_link": "={{ $json.data.link }}",
+            "invoice_number": "={{ $('prepare data').item.json.invoice_number }}",
+            "status": "PENDING",
+            "total_amount": "={{ $('prepare data').item.json.total_amount }}",
+            "content": "={{ $('When Executed by Another Workflow').item.json.output_items_parseJson }}",
+            "name": "={{ $('prepare data').item.json.customer_name }}",
+            "phone_number": "={{ $('prepare data').item.json.phone_number }}",
+            "transaction_id": "={{ $json.data.transactionId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payment_link",
+              "displayName": "payment_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "transaction_id",
+              "displayName": "transaction_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1392,
+        16
+      ],
+      "id": "31b94fe8-dbed-459b-9662-a03947baf3d3",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  link: $input.first().json.payment_link\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        16
+      ],
+      "id": "ed19103c-ede9-44d8-af1e-cced26ad3bcb",
+      "name": "return"
+    },
+    {
+      "parameters": {
+        "html": "<!doctype html>\n<style>\n.btn-pay {\n  display: inline-block;\n  margin-top: 24px;\n  padding: 12px 24px;\n  background: #16a34a;\n  color: #ffffff;\n  text-decoration: none;\n  border-radius: 6px;\n  font-weight: bold;\n  font-size: 14px;\n}\n.btn-pay:hover {\n  background: #15803d;\n}\n.btn-wrapper {\n  text-align: left;\n}\n</style>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <style>\n    body { font-family: Arial, sans-serif; font-size: 12px; }\n    .container { width: 720px; margin: auto; }\n    h1 { margin-bottom: 4px; }\n    table { width: 100%; border-collapse: collapse; margin-top: 16px; }\n    th, td { border-bottom: 1px solid #ddd; padding: 8px; }\n    th { background: #f5f5f5; }\n    .right { text-align: right; }\n    .total { font-weight: bold; font-size: 14px; }\n  </style>\n</head>\n\n<body>\n  <div class=\"container\">\n    <h1>Invoice</h1>\n\n    <p>\n      <strong>Invoice #:</strong> {{ $('prepare data').item.json.invoice_number }}<br>\n      <strong>Date:</strong> {{ $('Create Invoice').item.json.data.expiredAt.toDateTime('ms').minus(1, 'days').toLocaleString() }}\n    </p>\n\n    <table>\n      <thead>\n        <tr>\n          <th>#</th>\n          <th>Item</th>\n          <th class=\"right\">Price</th>\n          <th class=\"right\">Qty</th>\n          <th class=\"right\">Total</th>\n        </tr>\n      </thead>\n      <tbody>\n        {{ $('prepare data').item.json.rowsHtml }}\n      </tbody>\n      <tfoot>\n        <tr>\n          <td colspan=\"4\" class=\"right\">Subtotal</td>\n          <td class=\"right\">Rp {{ $('prepare data').item.json.subtotal }}</td>\n        </tr>\n        <tr>\n          <td colspan=\"4\" class=\"right total\">Total</td>\n          <td class=\"right total\">Rp {{ $('prepare data').item.json.total_amount }}</td>\n        </tr>\n      </tfoot>\n    </table>\n    <div class=\"btn-wrapper\">\n  <a\n    class=\"btn-pay\"\n    href=\"{{ $('Create Invoice').item.json.data.link }}\"\n    target=\"_blank\"\n  >\n    💳 Bayar\n  </a>\n</div>\n  </div>\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        16
+      ],
+      "id": "4119fcb1-2ada-47f3-90d1-da95a381fe87",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "operation": "htmlToPdf",
+        "html": "={{ $json.html }}",
+        "outputFilenamePdf": "={{ $('prepare data').item.json.invoice_number }}.pdf"
+      },
+      "type": "@custom-js/n8n-nodes-pdf-toolkit-v2.pdfToolkit",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        16
+      ],
+      "id": "8cfc44f8-dfc9-4b34-8516-f2dd79bd9406",
+      "name": "Convert HTML to PDF",
+      "credentials": {
+        "customJsApi": {
+          "id": "uVyy2MqI7iELTqYj",
+          "name": "CustomJS account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "981bb2f9-d04e-481b-9e16-692f2faa8598",
+              "leftValue": "={{ $('get existing invoice').item.json.isNotEmpty() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        -80
+      ],
+      "id": "cf30f830-9b92-48d7-8a6f-986f00bc38c2",
+      "name": "If invoice already made"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tKtdjNTlzMSJjpD8",
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "/projects/X1Y70f8NYDZNbVSh/datatables/tKtdjNTlzMSJjpD8"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoice_number",
+              "keyValue": "={{ $json.invoice_number }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        -80
+      ],
+      "id": "cc1d41bb-1835-4cd2-960f-b0814a24753c",
+      "name": "get existing invoice",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  \"chat_id\": $input.first().json.chat_id,\n  \"invoice\": $(\"get existing invoice\").first()\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        -176
+      ],
+      "id": "58da9b4b-d38f-4313-9572-266fb4c9f229",
+      "name": "return existing invoice"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "G5ageHhLW5Uf11ry",
+          "mode": "list",
+          "cachedResultName": "users",
+          "cachedResultUrl": "/projects/X1Y70f8NYDZNbVSh/datatables/G5ageHhLW5Uf11ry"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone_number",
+              "keyValue": "={{ $json.phone_number }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1168,
+        -176
+      ],
+      "id": "2a28483b-eb30-4cbc-9994-79ffeaf51115",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "invoice_number": "INV002",
+          "customer_name": "Abdurrahman",
+          "phone_number": 6287839055011,
+          "total_amount": 650000,
+          "output_items_parseJson": [
+            {
+              "product_name": "Kurma Medjool Palestina (Jumbo)",
+              "quantity": 1,
+              "price": 280000
+            },
+            {
+              "product_name": "Kurma Sukari Al-Qassim",
+              "quantity": 2,
+              "price": 135000
+            }
+          ],
+          "waha": null
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "prepare data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare data": {
+      "main": [
+        [
+          {
+            "node": "get existing invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Invoice": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Convert HTML to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert HTML to PDF": {
+      "main": [
+        [
+          {
+            "node": "return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If invoice already made": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get existing invoice": {
+      "main": [
+        [
+          {
+            "node": "If invoice already made",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "return existing invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "467b7b80-1607-4b2e-b250-c1b73580ddb6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa32b33a845e4655f6fd11452e785893ac02c2a4b264335c5898b4ec31636ee9"
+  },
+  "id": "ex5F0QwpRTdNlNQh",
+  "tags": []
+}

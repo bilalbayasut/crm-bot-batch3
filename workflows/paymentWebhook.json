@@ -1,0 +1,318 @@
+{
+  "name": "paymentWebhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "c444ffe5-0fdc-4f87-876c-0d24faf41f33",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d7eadfcd-e945-46cf-97c5-a8609f1a2626",
+      "name": "Webhook",
+      "webhookId": "c444ffe5-0fdc-4f87-876c-0d24faf41f33"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "tKtdjNTlzMSJjpD8",
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "/projects/X1Y70f8NYDZNbVSh/datatables/tKtdjNTlzMSJjpD8"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone_number",
+              "keyValue": "={{ $json.body.data.customerMobile.split('+')[1] }}"
+            },
+            {
+              "keyName": "transaction_id",
+              "keyValue": "={{ $json.body.data.transactionId }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "neq",
+              "keyValue": "={{ $json.body.data.status }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.body.data.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payment_link",
+              "displayName": "payment_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "transaction_id",
+              "displayName": "transaction_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        0
+      ],
+      "id": "b6bafd4e-603f-403f-8512-a93ff035b968",
+      "name": "Update row(s)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mhhbpR2G4dSc1yHm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mhhbpR2G4dSc1yHm",
+          "cachedResultName": "sendMessage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session": "default",
+            "message_id": "="
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_to_send",
+              "displayName": "message_to_send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        0
+      ],
+      "id": "3f48f42d-542b-4312-9db3-ad5abf6a1399",
+      "name": "Call 'sendMessage'"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "a618-2001-448a-50a0-80d6-cae-41b2-1d00-7bb7.ngrok-free.app",
+            "user-agent": "node-fetch/1.0 (+https://github.com/bitinn/node-fetch)",
+            "content-length": "653",
+            "accept": "*/*",
+            "accept-encoding": "gzip,deflate",
+            "content-type": "application/json",
+            "x-callback-token": "45c5b3c92ed1b6da798fdc59653301ddcd8b792e6e92476be65d88c961a7e08f262f5c87491754ad89e59f092d2994bc2311483fae24ca770fbaf697f90ea661",
+            "x-forwarded-for": "103.150.88.37",
+            "x-forwarded-host": "a618-2001-448a-50a0-80d6-cae-41b2-1d00-7bb7.ngrok-free.app",
+            "x-forwarded-proto": "https"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "event": "testing",
+            "data": {
+              "id": "123456789",
+              "status": "SUCCESS",
+              "createdAt": 1701310589229,
+              "updatedAt": 1701310589229,
+              "merchantId": "12345",
+              "merchantName": "Merchant Demo",
+              "merchantEmail": "example.merchant@myr.id",
+              "customerName": "Customer Demo",
+              "customerEmail": "example.customer@myr.id",
+              "customerMobile": "0123456789",
+              "amount": 100000,
+              "isAdminFeeBorneByCustomer": true,
+              "isChannelFeeBorneByCustomer": true,
+              "productId": "11223344",
+              "productName": "Product Example",
+              "productType": "digital_product",
+              "custom_field": [
+                {
+                  "name": "Label Input",
+                  "description": "Input description",
+                  "fieldType": "text",
+                  "isRequired": false,
+                  "key": "0011223344",
+                  "type": "string",
+                  "value": "Value Input"
+                }
+              ]
+            }
+          },
+          "webhookUrl": "http://n8n:5678/webhook/c444ffe5-0fdc-4f87-876c-0d24faf41f33",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "Call 'sendMessage'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1f113509-fc27-4262-a451-d805177ab39a",
+  "meta": {
+    "instanceId": "aa32b33a845e4655f6fd11452e785893ac02c2a4b264335c5898b4ec31636ee9"
+  },
+  "id": "H1QL_OOLWgK3yHlisdw3z",
+  "tags": []
+}

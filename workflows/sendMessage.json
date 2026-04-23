@@ -1,0 +1,300 @@
+{
+  "name": "sendMessage",
+  "nodes": [
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * (5 - 1 + 1) + 1) }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        256
+      ],
+      "id": "64ccc42f-2228-4d1a-b274-3c22cbf6887a",
+      "name": "Wait",
+      "webhookId": "9e1788e5-3369-4bb9-a944-e0afe55c29a8"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Seen",
+        "session": "={{ $('Start').item.json.session }}",
+        "chatId": "={{ $('Start').item.json.chat_id }}",
+        "messageId": "={{ $('Start').item.json.message_id }}",
+        "participant": "",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        256,
+        256
+      ],
+      "id": "b172900a-3d00-4d58-afac-91208d18c262",
+      "name": "Send Seen",
+      "credentials": {
+        "wahaApi": {
+          "id": "ZxrM8AO2se94zRF8",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * (5 - 1 + 1) + 1) }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        256
+      ],
+      "id": "4b89fccf-30dd-4942-938d-bb74a318018a",
+      "name": "Wait1",
+      "webhookId": "9e1788e5-3369-4bb9-a944-e0afe55c29a8"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Start Typing",
+        "session": "={{ $('Start').item.json.session }}",
+        "chatId": "={{ $('Start').item.json.chat_id }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        704,
+        256
+      ],
+      "id": "644f55bc-6067-415a-a6a6-446413120641",
+      "name": "Start Typing",
+      "credentials": {
+        "wahaApi": {
+          "id": "ZxrM8AO2se94zRF8",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * (5 - 1 + 1) + 1) }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        928,
+        256
+      ],
+      "id": "c3408005-5111-4280-8e14-9bace5973c22",
+      "name": "Wait2",
+      "webhookId": "9e1788e5-3369-4bb9-a944-e0afe55c29a8"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Stop Typing",
+        "session": "={{ $('Start').item.json.session }}",
+        "chatId": "={{ $('Start').item.json.chat_id }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        1152,
+        256
+      ],
+      "id": "aed8d292-119c-4ffc-b144-daec03b3c762",
+      "name": "Stop Typing",
+      "credentials": {
+        "wahaApi": {
+          "id": "ZxrM8AO2se94zRF8",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * (3 - 1 + 1) + 1) }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        256
+      ],
+      "id": "9f4bbce1-a9cd-44da-a1c4-fbdf27dcfafa",
+      "name": "Wait3",
+      "webhookId": "9e1788e5-3369-4bb9-a944-e0afe55c29a8"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Start').item.json.session }}",
+        "chatId": "={{ $('Start').item.json.chat_id }}",
+        "text": "={{ $('Start').item.json.message_to_send }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        1600,
+        256
+      ],
+      "id": "1ad5f61f-1edf-4631-bd68-0bb61851e1ae",
+      "name": "Send a text message",
+      "credentials": {
+        "wahaApi": {
+          "id": "ZxrM8AO2se94zRF8",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "session"
+            },
+            {
+              "name": "chat_id"
+            },
+            {
+              "name": "message_id"
+            },
+            {
+              "name": "message_to_send"
+            }
+          ]
+        }
+      },
+      "id": "cc62c280-93e8-4c32-87bc-edd42025ff8d",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -128,
+        256
+      ]
+    }
+  ],
+  "pinData": {
+    "Start": [
+      {
+        "json": {
+          "session": "default",
+          "chat_id": "259115511197825@lid",
+          "message_id": "false_259115511197825@lid_AC415BE4F574BA9955C7CF4B7F4261DD",
+          "message_to_send": "anda telah di blacklist"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Send Seen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Seen": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Start Typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Typing": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Stop Typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop Typing": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "55132bd3-d6e2-42ad-956f-235c7d7f9282",
+  "meta": {
+    "instanceId": "aa32b33a845e4655f6fd11452e785893ac02c2a4b264335c5898b4ec31636ee9"
+  },
+  "id": "mhhbpR2G4dSc1yHm",
+  "tags": []
+}
